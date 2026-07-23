@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: Products API
+  version: 1.0.0
+  description: >
+    Product catalog served by [json-server](https://github.com/typicode/json-server)
+    from `db.json`.
+
+
+    Run it with `npm run server` (listens on `http://localhost:3001`).
+    This API is standalone — it is not consumed by the React app in this repo.
+
+
+    json-server auto-generates full CRUD routes for the `products` collection
+    and supports pagination, sorting, filtering, and full-text search through
+    query parameters, documented below.
+servers:
+  - url: http://localhost:3001
+    description: Local json-server
+tags:
+  - name: products
+    description: Product catalog operations
+paths:
+  /products:
+    get:
+      tags: [products]
+      summary: List products
+      description: >
+        Returns products. Supports pagination, full-text and per-field search,
+        and sorting. When `_page` is supplied, the total number of matching
+        records is returned in the `X-Total-Count` response header and
+        pagination links in the `Link` header.
+      parameters:
+        - name: _page
+          in: query
+          description: Page number (1-based). Enables pagination.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            example: 1
+        - name: _limit
+          in: query
+          description: Page size. Defaults to 10 when `_page` is set.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            example: 6
+        - name: q
+          in: query
+          description: Full-text search across all product fields.
+          required: false
+          schema:
+            type: string
+            example: apple
+        - name: name_like
+          in: query
+          description: Case-insensitive substring (regex) match on `name`.
+          required: false
+          schema:
+            type: string
+            example: berry
+        - name: category
+          in: query
+          description: Exact match on `category`.
+          required: false
+          schema:
+            type: string
+            enum: [Fruits, Vegetables]
+        - name: _sort
+          in: query
+          description: Field to sort by (e.g. `name`, `quantity`).
+          required: false
+          schema:
+            type: string
+            example: name
+        - name: _order
+          in: query
+          description: Sort direction. Used together with `_sort`.
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: A list of products.
+          headers:
+            X-Total-Count:
+              description: Total number of matching records (present when paginated).
+              schema:
+                type: integer
+                example: 20
+            Link:
+              description: Pagination links (first, prev, next, last).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+    post:
+      tags: [products]
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewProduct'
+      responses:
+        '201':
+          description: The created product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Product identifier.
+        schema:
+          type: integer
+          example: 1
+    get:
+      tags: [products]
+      summary: Get a product by id
+      responses:
+        '200':
+          description: The requested product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Product not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+    put:
+      tags: [products]
+      summary: Replace a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewProduct'
+      responses:
+        '200':
+          description: The replaced product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Product not found.
+    patch:
+      tags: [products]
+      summary: Update part of a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: The updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Product not found.
+    delete:
+      tags: [products]
+      summary: Delete a product
+      responses:
+        '200':
+          description: Product deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+        '404':
+          description: Product not found.
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, name, category, price, quantity]
+      properties:
+        id:
+          type: integer
+          description: Unique identifier (assigned by json-server).
+          example: 1
+        name:
+          type: string
+          example: Apple
+        category:
+          type: string
+          enum: [Fruits, Vegetables]
+          example: Fruits
+        price:
+          type: string
+          description: Display price, e.g. "$1".
+          example: $1
+        quantity:
+          type: integer
+          minimum: 0
+          description: Units in stock. A value of 0 means out of stock.
+          example: 12
+    NewProduct:
+      type: object
+      required: [name, category, price, quantity]
+      properties:
+        name:
+          type: string
+          example: Kiwi
+        category:
+          type: string
+          enum: [Fruits, Vegetables]
+          example: Fruits
+        price:
+          type: string
+          example: $3
+        quantity:
+          type: integer
+          minimum: 0
+          example: 15
+    ProductPatch:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum: [Fruits, Vegetables]
+        price:
+          type: string
+        quantity:
+          type: integer
+          minimum: 0
+    Empty:
+      type: object
